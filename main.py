@@ -10,6 +10,7 @@ import dotenv
 # Runtime helpers (env validation, banners, dependency-warning suppression).
 from bot_helpers import (
     check_environment,
+    pick_new_questions,
     print_run_summary_banner,
     print_startup_banner,
     silence_noisy_dependencies,
@@ -702,12 +703,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--mode",
         type=str,
-        choices=["tournament", "metaculus_cup", "test_questions"],
+        choices=["tournament", "minibench", "metaculus_cup", "test_questions"],
         default="tournament",
         help="What to forecast on (default: tournament)",
     )
+    parser.add_argument(
+        "--max-questions",
+        type=int,
+        default=20,
+        help="minibench mode: at most this many new questions per run (default: 20)",
+    )
     args = parser.parse_args()
-    run_mode: Literal["tournament", "metaculus_cup", "test_questions"] = args.mode
+    run_mode: Literal[
+        "tournament", "minibench", "metaculus_cup", "test_questions"
+    ] = args.mode
 
     check_environment(strict=True)
     publish_to_metaculus = True
@@ -755,6 +764,7 @@ if __name__ == "__main__":
     # whenever those rotate seasons.
     TOURNAMENT_URLS = {
         "tournament": "https://www.metaculus.com/tournament/fall-futureeval-2026/",
+        "minibench": "https://www.metaculus.com/tournament/minibench/",
         "metaculus_cup": "https://www.metaculus.com/tournament/metaculus-cup-fall-2026/",
         "test_questions": "https://www.metaculus.com/tournament/bot-testing-area/",
     }
@@ -775,6 +785,23 @@ if __name__ == "__main__":
             )
         )
         forecast_reports = seasonal_tournament_reports + minibench_reports
+    elif run_mode == "minibench":
+        # Phase 1 (2026-11-30): MiniBench only. The "tournament" mode also plays
+        # the whole season, which would use up the prepaid credits. The limit per
+        # run keeps one run's cost small (measured: about $0.12 per question);
+        # the next run takes the rest.
+        open_questions = client.get_all_open_questions_from_tournament(
+            client.CURRENT_MINIBENCH_ID
+        )
+        new_questions = pick_new_questions(open_questions, args.max_questions)
+        print(
+            f"MiniBench: {len(open_questions)} open question(s), "
+            f"forecasting {len(new_questions)} new one(s) "
+            f"(limit {args.max_questions} per run)"
+        )
+        forecast_reports = asyncio.run(
+            template_bot.forecast_questions(new_questions, return_exceptions=True)
+        )
     elif run_mode == "metaculus_cup":
         # The Metaculus Cup may be uninitialized near the start of a season
         # (Jan/May/Sep). MetaculusClient.ACX_2025_TOURNAMENT = 32564 and
