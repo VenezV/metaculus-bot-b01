@@ -3,9 +3,6 @@ name: Check MiniBench dates
 # Read-only: prints the MiniBench round dates and how many questions are open. No forecasts, no AI cost.
 on:
   workflow_dispatch:
-  push:
-    branches: [minibench-only]
-    paths: ["minibench_dates.py", ".github/workflows/check_minibench.yaml"]
 
 permissions:
   contents: read
