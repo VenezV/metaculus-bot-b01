@@ -88,6 +88,19 @@ def check_environment(strict: bool = True) -> None:
             sys.exit(1)
 
 
+def pick_new_questions(questions: Sequence[Any], limit: int) -> list[Any]:
+    """
+    The questions to forecast in this run: those without a forecast yet, the
+    ones closing soonest first (a missing close time counts as latest), at most
+    `limit`. The next run takes the rest.
+    """
+    new = [q for q in questions if not q.already_forecasted]
+    new.sort(
+        key=lambda q: (q.close_time is None, q.close_time.timestamp() if q.close_time else 0)
+    )
+    return new[: max(0, limit)]
+
+
 def print_startup_banner(run_mode: str, will_publish: bool) -> None:
     publish = "publish=yes" if will_publish else "publish=no (dry run)"
     print(f"🤖  Running mode={run_mode}, {publish}\n")
