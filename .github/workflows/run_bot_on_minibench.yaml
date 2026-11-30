@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   # Phase 1 (2026-11-30): MiniBench only, at most 20 new questions per run. Put a "#" before the next two lines to pause.
   schedule:
-    - cron: "7,27,47 * * * *" # every 20 min, offset off the hour
+    - cron: "13,33,53 * * * *" # every 20 min, away from the busy full hours (changed 2026-12-01 so GitHub registers the timer: 0 timed runs so far)
 
 # Add concurrency group to prevent parallel runs
 concurrency:
